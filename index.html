@@ -1,0 +1,332 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+  <meta charset="UTF-8">
+  <title>CTC Snapshot Summary</title>
+  <style>
+    body {
+      margin: 0;
+      padding: 20px;
+      background: linear-gradient(135deg, #eef2ff, #ffffff);
+      font-family: 'Cambria', 'Times New Roman', serif;
+      display: flex;
+      justify-content: center;
+    }
+    .wrapper {
+      width: 475px; /* keep same width as original image */
+      margin: 0 auto;
+    }
+    .controls {
+      margin-bottom: 10px;
+      text-align: right;
+    }
+    .download-btn {
+      padding: 5px 12px;
+      font-size: 12px;
+      border-radius: 999px;
+      border: 1px solid #2563eb;
+      background: #2563eb;
+      color: #ffffff;
+      cursor: pointer;
+      font-weight: bold;
+      box-shadow: 0 2px 4px rgba(0,0,0,0.15);
+    }
+    .download-btn:hover {
+      background: #1d4ed8;
+    }
+    #capture-area {
+      display: inline-block;
+      background: #ffffff;
+      border-radius: 10px;
+      box-shadow: 0 6px 18px rgba(0,0,0,0.15);
+      padding: 10px;
+    }
+    table {
+      width: 455px; /* 475 - padding (10+10) to keep same visual width */
+      border-collapse: collapse;
+      font-size: 12px;
+    }
+    th, td {
+      border: 1px solid #d1d5db;
+      padding: 4px 6px;
+    }
+    th {
+      font-weight: bold;
+      background: #1f2937;
+      color: #f9fafb;
+    }
+    .title-cell {
+      text-align: center;
+      font-weight: bold;
+      background: linear-gradient(90deg, #1d4ed8, #6366f1);
+      color: #f9fafb;
+      font-size: 13px;
+    }
+    .right {
+      text-align: right;
+    }
+    .bold-row td {
+      font-weight: bold;
+      background: #e5f0ff;
+    }
+    .section-sub td {
+      background: #f9fafb;
+    }
+    .grand-row td {
+      font-weight: bold;
+      background: linear-gradient(90deg, #22c55e11, #22c55e22);
+      border-top: 2px solid #16a34a;
+    }
+    .section-title {
+      margin-top: 10px;
+      margin-bottom: 4px;
+      font-weight: bold;
+      font-size: 12px;
+      color: #111827;
+    }
+    .mini-table th {
+      background: #e5e7eb;
+      color: #111827;
+      font-weight: bold;
+      font-size: 11px;
+    }
+    .mini-table td {
+      font-size: 11px;
+    }
+    .no-data {
+      text-align: center;
+      font-style: italic;
+      color: #6b7280;
+    }
+  </style>
+  <!-- html2canvas without integrity (for local file use) -->
+  <script src="https://cdnjs.cloudflare.com/ajax/libs/html2canvas/1.4.1/html2canvas.min.js"></script>
+</head>
+<body>
+  <div class="wrapper">
+    <div class="controls">
+      <button class="download-btn" onclick="downloadSnapshot()">Download as Image</button>
+    </div>
+
+    <div id="capture-area">
+      <!-- Main snapshot summary table -->
+      <table id="snapshot-table">
+        <thead>
+          <tr>
+            <th colspan="3" class="title-cell" id="snapshot-title">Snapshot</th>
+          </tr>
+          <tr>
+            <th>Cost Center</th>
+            <th>Count of EMPLOYEE NUMBER</th>
+            <th>Sum of Monthly CTC</th>
+          </tr>
+        </thead>
+        <tbody id="snapshot-body">
+          <!-- Rows will be injected from Google Sheet data -->
+        </tbody>
+      </table>
+
+      <!-- Today Joiners section -->
+      <div class="section-title" id="joiners-title">Today Joiners</div>
+      <table class="mini-table">
+        <thead>
+          <tr>
+            <th>Employee No</th>
+            <th>Employee Name</th>
+            <th>Department</th>
+            <th>Cost Center</th>
+            <th>Location</th>
+          </tr>
+        </thead>
+        <tbody id="joiners-body">
+          <!-- Joiners rows injected here -->
+        </tbody>
+      </table>
+
+      <!-- Today Exits section -->
+      <div class="section-title" id="exits-title">Today Exits</div>
+      <table class="mini-table">
+        <thead>
+          <tr>
+            <th>Employee No</th>
+            <th>Employee Name</th>
+            <th>Department</th>
+            <th>Cost Center</th>
+            <th>Location</th>
+          </tr>
+        </thead>
+        <tbody id="exits-body">
+          <!-- Exits rows injected here -->
+        </tbody>
+      </table>
+    </div>
+  </div>
+
+  <script>
+    // === CONFIG: your web app URL ===
+    const API_URL = "https://script.google.com/macros/s/AKfycby2Fwz1S_A3_toXKpdneWjMbFj8gMMzhtSVuUMQaGzHYZyGF6TQYX-XRkdEdYnhedts/exec";
+
+    // format number in Indian style (34,26,077)
+    function formatIndianNumber(num) {
+      if (num === null || num === undefined) return "";
+      num = Math.round(Number(num));
+      const x = num.toString().split(".");
+      let lastThree = x[0].slice(-3);
+      let other = x[0].slice(0, -3);
+      if (other !== "") {
+        lastThree = "," + lastThree;
+      }
+      const formattedOther = other.replace(/\B(?=(\d{2})+(?!\d))/g, ",");
+      return (formattedOther + lastThree) + (x.length > 1 ? "." + x[1] : "");
+    }
+
+    async function loadSnapshot() {
+      try {
+        const res = await fetch(API_URL);
+        if (!res.ok) {
+          console.error("API error", res.status, await res.text());
+          return;
+        }
+        const data = await res.json();
+
+        // --- Main summary table ---
+        const titleEl = document.getElementById("snapshot-title");
+        titleEl.textContent = "Snapshot " + (data.date || "");
+
+        // Set section titles with date
+        const joinersTitle = document.getElementById("joiners-title");
+        const exitsTitle = document.getElementById("exits-title");
+        if (data.date) {
+          joinersTitle.textContent = "Today Joiners " + data.date;
+          exitsTitle.textContent = "Today Exits " + data.date;
+        }
+
+        const tbody = document.getElementById("snapshot-body");
+        tbody.innerHTML = "";
+
+        if (data.rows && Array.isArray(data.rows)) {
+          data.rows.forEach(row => {
+            const tr = document.createElement("tr");
+            if (row.type === "center") {
+              tr.className = "bold-row";
+            } else if (row.type === "sub") {
+              tr.className = "section-sub";
+            }
+
+            const tdLabel = document.createElement("td");
+            tdLabel.textContent = row.label || "";
+            const tdCount = document.createElement("td");
+            tdCount.className = "right";
+            tdCount.textContent = row.count != null ? row.count : "";
+            const tdSum = document.createElement("td");
+            tdSum.className = "right";
+            tdSum.textContent = row.sum != null ? formatIndianNumber(row.sum) : "";
+
+            tr.appendChild(tdLabel);
+            tr.appendChild(tdCount);
+            tr.appendChild(tdSum);
+            tbody.appendChild(tr);
+          });
+        }
+
+        // Grand Total row
+        if (data.grand) {
+          const trGrand = document.createElement("tr");
+          trGrand.className = "grand-row";
+
+          const tdLabel = document.createElement("td");
+          tdLabel.textContent = "Grand Total";
+          const tdCount = document.createElement("td");
+          tdCount.className = "right";
+          tdCount.textContent = data.grand.count != null ? data.grand.count : "";
+          const tdSum = document.createElement("td");
+          tdSum.className = "right";
+          tdSum.textContent = data.grand.sum != null ? formatIndianNumber(data.grand.sum) : "";
+
+          trGrand.appendChild(tdLabel);
+          trGrand.appendChild(tdCount);
+          trGrand.appendChild(tdSum);
+          tbody.appendChild(trGrand);
+        }
+
+        // --- Today Joiners table ---
+        const joinBody = document.getElementById("joiners-body");
+        joinBody.innerHTML = "";
+        if (data.joiners && Array.isArray(data.joiners) && data.joiners.length > 0) {
+          data.joiners.forEach(j => {
+            const tr = document.createElement("tr");
+            const cols = [
+              j.empNo || "",
+              j.name || "",
+              j.department || "",
+              j.costCenter || "",
+              j.location || ""
+            ];
+            cols.forEach(val => {
+              const td = document.createElement("td");
+              td.textContent = val;
+              tr.appendChild(td);
+            });
+            joinBody.appendChild(tr);
+          });
+        } else {
+          const tr = document.createElement("tr");
+          const td = document.createElement("td");
+          td.colSpan = 5;
+          td.className = "no-data";
+          td.textContent = "No joiners today";
+          tr.appendChild(td);
+          joinBody.appendChild(tr);
+        }
+
+        // --- Today Exits table ---
+        const exitsBody = document.getElementById("exits-body");
+        exitsBody.innerHTML = "";
+        if (data.exits && Array.isArray(data.exits) && data.exits.length > 0) {
+          data.exits.forEach(j => {
+            const tr = document.createElement("tr");
+            const cols = [
+              j.empNo || "",
+              j.name || "",
+              j.department || "",
+              j.costCenter || "",
+              j.location || ""
+            ];
+            cols.forEach(val => {
+              const td = document.createElement("td");
+              td.textContent = val;
+              tr.appendChild(td);
+            });
+            exitsBody.appendChild(tr);
+          });
+        } else {
+          const tr = document.createElement("tr");
+          const td = document.createElement("td");
+          td.colSpan = 5;
+          td.className = "no-data";
+          td.textContent = "No exits today";
+          tr.appendChild(td);
+          exitsBody.appendChild(tr);
+        }
+
+      } catch (err) {
+        console.error("Failed to load snapshot", err);
+      }
+    }
+
+    // Capture the snapshot card and download as PNG
+    function downloadSnapshot() {
+      const area = document.getElementById('capture-area');
+      html2canvas(area, { scale: 2 }).then(canvas => {
+        const link = document.createElement('a');
+        link.download = 'CTC_Snapshot.png';
+        link.href = canvas.toDataURL('image/png');
+        link.click();
+      });
+    }
+
+    // Load data when page opens
+    document.addEventListener("DOMContentLoaded", loadSnapshot);
+  </script>
+</body>
+</html>
