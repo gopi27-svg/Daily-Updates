@@ -31,7 +31,7 @@
       <table id="snapshot-table">
         <thead>
           <tr><th colspan="3" class="title-cell" id="snapshot-title">Loading Snapshot...</th></tr>
-          <tr><th>Cost Center</th><th>Emp Count</th><th>Sum of Monthly CTC</th></tr>
+          <tr><th>Cost Center</th><th>Count</th><th>Sum of Monthly CTC</th></tr>
         </thead>
         <tbody id="snapshot-body"></tbody>
       </table>
@@ -75,13 +75,13 @@
         data.rows.forEach(row => {
           const tr = document.createElement("tr");
           if (row.type === "center") tr.className = "bold-row";
-          tr.innerHTML = `<td>${row.label}</td><td class="right">${row.Emp count}</td><td class="right">${formatIndianNumber(row.sum)}</td>`;
+          tr.innerHTML = `<td>${row.label}</td><td class="right">${row.count}</td><td class="right">${formatIndianNumber(row.sum)}</td>`;
           tbody.appendChild(tr);
         });
 
         const trGrand = document.createElement("tr");
         trGrand.className = "grand-row";
-        trGrand.innerHTML = `<td>Grand Total</td><td class="right">${data.grand.Emp count}</td><td class="right">${formatIndianNumber(data.grand.sum)}</td>`;
+        trGrand.innerHTML = `<td>Grand Total</td><td class="right">${data.grand.count}</td><td class="right">${formatIndianNumber(data.grand.sum)}</td>`;
         tbody.appendChild(trGrand);
 
         document.getElementById("joiners-body").innerHTML = data.joiners.length ? data.joiners.map(j => 
