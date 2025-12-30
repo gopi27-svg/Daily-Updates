@@ -5,18 +5,18 @@
   <title>USDC Snapshot Card</title>
   <style>
     body { margin: 0; padding: 20px; background: #f3f4f6; font-family: 'Cambria', serif; display: flex; justify-content: center; }
-    .wrapper { width: 475px; }
+    .wrapper { width: 550px; } /* Increased from 475px */
     .controls { margin-bottom: 10px; text-align: right; }
-    .download-btn { padding: 8px 16px; font-size: 12px; border-radius: 6px; border: none; background: #2563eb; color: white; cursor: pointer; font-weight: bold; box-shadow: 0 2px 4px rgba(0,0,0,0.1); }
-    #capture-area { background: white; border-radius: 10px; box-shadow: 0 6px 18px rgba(0,0,0,0.1); padding: 10px; }
-    table { width: 455px; border-collapse: collapse; font-size: 12px; }
-    th, td { border: 1px solid #d1d5db; padding: 6px; }
+    .download-btn { padding: 10px 20px; font-size: 13px; border-radius: 6px; border: none; background: #2563eb; color: white; cursor: pointer; font-weight: bold; }
+    #capture-area { background: white; border-radius: 10px; box-shadow: 0 6px 18px rgba(0,0,0,0.1); padding: 15px; }
+    table { width: 100%; border-collapse: collapse; font-size: 13px; }
+    th, td { border: 1px solid #d1d5db; padding: 8px; }
     th { background: #1f2937; color: white; font-weight: bold; }
-    .title-cell { text-align: center; font-weight: bold; background: linear-gradient(90deg, #1d4ed8, #6366f1); color: white; font-size: 14px; padding: 10px; }
+    .title-cell { text-align: center; font-weight: bold; background: linear-gradient(90deg, #1d4ed8, #6366f1); color: white; font-size: 16px; padding: 12px; }
     .right { text-align: right; }
     .bold-row td { font-weight: bold; background: #e5f0ff; }
-    .grand-row td { font-weight: bold; background: #dcfce7; border-top: 2px solid #16a34a; }
-    .section-title { margin: 15px 0 5px; font-weight: bold; font-size: 12px; color: #111827; }
+    .grand-row td { font-weight: bold; background: #dcfce7; border-top: 2px solid #16a34a; font-size: 14px; }
+    .section-title { margin: 20px 0 8px; font-weight: bold; font-size: 13px; color: #111827; }
     .mini-table th { background: #e5e7eb; font-size: 11px; }
     .no-data { text-align: center; font-style: italic; color: #6b7280; padding: 10px; }
   </style>
@@ -31,7 +31,7 @@
       <table id="snapshot-table">
         <thead>
           <tr><th colspan="3" class="title-cell" id="snapshot-title">Loading Snapshot...</th></tr>
-          <tr><th>Cost Center</th><th>Count</th><th>Sum of Monthly CTC</th></tr>
+          <tr><th>Cost Center</th><th>Emp Count</th><th>Sum of Monthly CTC</th></tr>
         </thead>
         <tbody id="snapshot-body"></tbody>
       </table>
@@ -49,8 +49,8 @@
   </div>
 
   <script>
-    // === CONFIG: PASTE YOUR GOOGLE WEB APP URL HERE ===
-    const API_URL = "https://script.google.com/macros/s/AKfycbwDg8Q8yEbaqU_uPFZMVqvmr7rJi131iufnYfpkh5BCoMA2yIndS8QRUj-WPX77KSCE/exec";
+    // Update this with your Web App URL
+    const API_URL = "https://script.google.com/macros/s/YOUR_DEPLOYMENT_ID/exec";
 
     function formatIndianNumber(num) {
       if (!num) return "0";
@@ -66,7 +66,6 @@
       try {
         const res = await fetch(API_URL);
         const data = await res.json();
-
         document.getElementById("snapshot-title").textContent = "Snapshot " + data.date;
         document.getElementById("joiners-title").textContent = "Today Joiners " + data.date;
         document.getElementById("exits-title").textContent = "Today Exits " + data.date;
@@ -89,11 +88,7 @@
 
         document.getElementById("exits-body").innerHTML = data.exits.length ? data.exits.map(e => 
           `<tr><td>${e.empNo}</td><td>${e.name}</td><td>${e.department}</td><td>${e.costCenter}</td><td>${e.location}</td></tr>`).join('') : '<tr><td colspan="5" class="no-data">No exits today</td></tr>';
-
-      } catch (err) {
-        console.error("Failed to load", err);
-        document.getElementById("snapshot-title").textContent = "Error Loading Data";
-      }
+      } catch (err) { console.error(err); }
     }
 
     function downloadSnapshot() {
